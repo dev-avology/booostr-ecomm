@@ -83,7 +83,7 @@ class ProductController extends Controller
 
         $url = env("WP_CLUB_URL");
         
-        $url = ($url != '') ? $url."wp-json/store-api/v1/get-store-form/?club_id=".$club_id : "https://staging3.booostr.co/wp-json/store-api/v1/get-store-form/?club_id=".$club_id;
+        $url = ($url != '') ? $url."wp-json/store-api/v1/get-store-form/?club_id=".$club_id."&v=".time() : "https://staging3.booostr.co/wp-json/store-api/v1/get-store-form/?club_id=".$club_id."&v=".time();
 
         $ch = curl_init();
         curl_setopt($ch, CURLOPT_URL, $url);
