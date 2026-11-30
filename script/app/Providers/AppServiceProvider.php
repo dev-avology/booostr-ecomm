@@ -31,28 +31,49 @@ class AppServiceProvider extends ServiceProvider
 
             $currentInstance = $this->currentInstance();
 
-            if (!$this->storedCartInstanceWithIdentifierExists($currentInstance, $identifier)) {
-                return;
-            }
-
             $stored = $this->getConnection()->table($this->getTableName())
-                ->where(['identifier' => $identifier, 'instance' => $currentInstance])->first();
+                ->where('identifier', $identifier)
+                ->where(function ($query) use ($currentInstance) {
+                    $query->where('instance', $currentInstance)
+                          ->orWhere('instance', 'default');
+                })
+                ->first();
+
+            if (!$stored) {
+                $stored = $this->getConnection()->table($this->getTableName())
+                    ->where('identifier', $identifier)
+                    ->first();
+            }
 
             if ($stored) {
                 $storedContent = ($this->getConnection()->getDriverName() === 'pgsql')
                     ? unserialize(base64_decode(data_get($stored, 'content')))
                     : unserialize(data_get($stored, 'content'));
 
-                $this->instance(data_get($stored, 'instance'));
+                $this->instance($currentInstance);
                 $content = $this->getContent();
 
-                foreach ($storedContent as $cartItem) {
-                    $content->put($cartItem->rowId, $cartItem);
+                if (!empty($storedContent)) {
+                    foreach ($storedContent as $cartItem) {
+                        $content->put($cartItem->rowId, $cartItem);
+                    }
                 }
 
                 $this->events->dispatch('cart.restored');
                 $this->session->put($this->instance, $content);
-                $this->instance($currentInstance);
+
+                // Populate 'default' instance so storefront blade views and calculations can read it
+                if ($currentInstance !== 'default') {
+                    $this->instance('default');
+                    $defaultContent = $this->getContent();
+                    if (!empty($storedContent)) {
+                        foreach ($storedContent as $cartItem) {
+                            $defaultContent->put($cartItem->rowId, $cartItem);
+                        }
+                    }
+                    $this->session->put($this->instance, $defaultContent);
+                    $this->instance($currentInstance);
+                }
 
                 $this->createdAt = Carbon::parse(data_get($stored, 'created_at'));
                 $this->updatedAt = Carbon::parse(data_get($stored, 'updated_at'));
