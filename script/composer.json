@@ -53,7 +53,9 @@
             "Database\\Seeders\\": "database/seeders/"
         },
         "files": [
-            "app/helper/helper.php"
+            "app/helper/helper.php",
+            "app/Shoppingcart/CartItem.php",
+            "app/Shoppingcart/Cart.php"
         ]
     },
     "autoload-dev": {
