@@ -17,18 +17,16 @@ class Mercado
     {
         if(Session::has('fund_callback')){
             return url(Session::get('fund_callback')['success_url']);
-        }else{
-            return url('partner/payment/success');
         }
+        return url('partner/payment/success');
     }
 
     public static function redirect_if_payment_faild()
     {
         if(Session::has('fund_callback')){
             return url(Session::get('fund_callback')['cancel_url']);
-        }else{
-            return url('partner/payment/failed');
         }
+        return url('partner/payment/failed');
     }
 
 
@@ -68,38 +66,34 @@ class Mercado
 
         try {
             //Payment
-            MercadoPago\SDK::setAccessToken($data['secret_key']);
-            $payment = new MercadoPago\Payment();
-            $preference = new MercadoPago\Preference();
-            $payer = new MercadoPago\Payer();
-            $payer->name = $name;
-            $payer->email = $email;
-            $payer->date_created = Carbon::now();
+            \MercadoPago\MercadoPagoConfig::setAccessToken($data['secret_key']);
 
             if (tenant() != null) {
                 $url = route('order.mercadopago.status');
-            }
-            else{
+            } else {
                 $url = route('merchant.mercadopago.status');
             }
-             
-            $preference->back_urls = array(
-                "success" => $url,
-                "failure" => Mercado::redirect_if_payment_faild(),
-                "pending" => $url,
-            );
 
-            $preference->auto_return = "approved";
-
-            // Create a preference item
-            $item = new MercadoPago\Item();
-            $item->title = $billName;
-            $item->quantity = 1;
-            $item->unit_price = $amount;
-            $preference->items = array($item);
-            $preference->payer = $payer;
-            $preference->save();
-
+            $client = new \MercadoPago\Client\Preference\PreferenceClient();
+            $preference = $client->create([
+                "items" => [
+                    [
+                        "title" => $billName,
+                        "quantity" => 1,
+                        "unit_price" => (float) $amount,
+                    ]
+                ],
+                "payer" => [
+                    "name" => $name,
+                    "email" => $email,
+                ],
+                "back_urls" => [
+                    "success" => $url,
+                    "failure" => Mercado::redirect_if_payment_faild(),
+                    "pending" => $url,
+                ],
+                "auto_return" => "approved",
+            ]);
 
             $data['preference_id'] = $preference->id;
             $redirectUrl = $test_mode == 1 ? $preference->sandbox_init_point : $preference->init_point;
@@ -107,7 +101,7 @@ class Mercado
             Session::put('mercadopago_credentials', $data);
             return redirect($redirectUrl);
 
-        } catch (\Throwable $th) {
+        } catch (\Throwable) {
             Mercado::redirect_if_payment_success();
         }   
     }
@@ -139,12 +133,11 @@ class Mercado
             Session::forget('mercadopago_credentials');
             Session::put('payment_info', $data);
             return redirect(Mercado::redirect_if_payment_success());
-        }else{
-            $data['payment_status'] = 0;  
-            Session::put('payment_info',$data); 
-            Session::forget('flutterwave_credentials');
-            return redirect(Mercado::redirect_if_payment_faild());
         }
+        $data['payment_status'] = 0;
+        Session::put('payment_info',$data);
+        Session::forget('flutterwave_credentials');
+        return redirect(Mercado::redirect_if_payment_faild());
     }
 
 }

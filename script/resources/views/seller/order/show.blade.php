@@ -849,7 +849,8 @@
 }
 
 .order-detail-bulk-actions .selectric-items {
-    min-width: 240px;
+    min-width: 290px;
+    width: auto;
     z-index: 1050;
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
 }
@@ -863,6 +864,7 @@
     display: flex;
     align-items: center;
     box-sizing: border-box;
+    white-space: nowrap;
 }
 
 .order-detail-bulk-actions .btn {
@@ -1173,19 +1175,8 @@
                                             <strong>{{reset($cur_opt_name)->category->name}} : </strong>{{$sel_val->name}}<br>
                                             @endforeach
                                                 <hr>
-                                        @elseif(is_array($item))
-                                            @php
-                                                $optVals = [];
-                                                foreach ($item as $subVal) {
-                                                    $val = is_array($subVal) ? ($subVal['name'] ?? '') : (is_object($subVal) ? ($subVal->name ?? '') : (string)$subVal);
-                                                    if ($val !== '') $optVals[] = $val;
-                                                }
-                                            @endphp
-                                            @if(count($optVals))
-                                                <strong>{{ ucfirst($key) }} : </strong>{{ implode(', ', $optVals) }}<br>
                                             @endif
-                                        @endif
-                                        @endforeach
+                                            @endforeach
                                         @else
                                           @if(is_object($options) && isset($options->varition_options))
                                             @php  $product_options = $options->varition_options; @endphp
