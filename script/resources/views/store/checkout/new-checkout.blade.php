@@ -277,8 +277,9 @@ input[type="checkbox"]:checked {
                         <!-- Topbar Left -->
                         <div class="topbar-left">
                             <ul class="topbar-left-inner">
-                                @if (!empty(tenant()->logo))
-                                    <li><a href="#"><img src="{{ env('WP_URL') }}{{ tenant()->logo }}"
+                                @php $clubLogo = function_exists('tenant_club_logo') ? tenant_club_logo() : null; @endphp
+                                @if (!empty($clubLogo))
+                                    <li><a href="#"><img src="{{ $clubLogo }}"
                                                 style="max-width: 80px;" /></a></li>
                                 @else
                                     <li><a

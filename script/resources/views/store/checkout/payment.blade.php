@@ -358,8 +358,9 @@ input#cover_fee_checkbox {
             <div class="col-lg-6 col-md-7 col-12">
                 <div class="topbar-left">
                     <ul class="topbar-left-inner">
-                        @if (!empty(tenant()->logo))
-                            <li><a href="{{ url('/') }}"><img src="{{ env('WP_URL') }}{{ tenant()->logo }}" style="max-width: 80px;" /></a></li>
+                        @php $clubLogo = function_exists('tenant_club_logo') ? tenant_club_logo() : null; @endphp
+                        @if (!empty($clubLogo))
+                            <li><a href="{{ url('/') }}"><img src="{{ $clubLogo }}" style="max-width: 80px;" /></a></li>
                         @else
                             <li><a href="{{ url('/') }}">{{ ucfirst(str_replace(['-', '_'], ' ', tenant()->id)) }}</a></li>
                         @endif
