@@ -720,8 +720,17 @@ input[type="checkbox"]:checked {
                                                 </div>
                                             </div>
                                             
+                                            @php
+                                                $requireProcessingFee = function_exists('is_club_processing_fee_required') ? is_club_processing_fee_required() : false;
+                                            @endphp
                                             <div class="alert alert-success success-sec" role="alert">
-                                               <input type="checkbox" id="cover_fee_checkbox" checked value="cover_fee" name="cover_fee_checkbox" />   Yes! I would like to help {{ ucfirst(str_replace(['-', '_'], ' ', tenant()->id)) }} lower their costs by covering the processing fees for this transaction. <span class="learn-more"><a data-bs-toggle="modal" data-bs-target="#transactionModal">Learn More</a> </span>
+                                                @if($requireProcessingFee)
+                                                    <input type="hidden" name="cover_fee_checkbox" value="cover_fee" />
+                                                    <input type="checkbox" id="cover_fee_checkbox" checked disabled value="cover_fee" />
+                                                @else
+                                                    <input type="checkbox" id="cover_fee_checkbox" checked value="cover_fee" name="cover_fee_checkbox" />
+                                                @endif
+                                                Yes! I would like to help {{ ucfirst(str_replace(['-', '_'], ' ', tenant()->id)) }} lower their costs by covering the processing fees for this transaction. <span class="learn-more"><a data-bs-toggle="modal" data-bs-target="#transactionModal">Learn More</a> </span>
                                             </div>
                                             
                                             <ul>
