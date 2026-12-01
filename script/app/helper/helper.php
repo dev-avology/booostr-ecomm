@@ -1082,10 +1082,7 @@ if (!function_exists('tenant_club_checkout_settings')) {
         if (!function_exists('tenant') || empty(tenant()->club_id)) {
             return [];
         }
-
-        $wpUrl = trim((string) env('WP_API_URL', ''));
-        $baseUrl = $wpUrl !== '' ? rtrim($wpUrl, '/') : 'https://app.booostr.co';
-        $url = $baseUrl . '/wp-json/booostr/v1/get-club-checkout-settings?club_id=' . urlencode((string) tenant()->club_id) . '&v=' . time();
+        $url = 'https://app.booostr.co/wp-json/booostr/v1/get-club-checkout-settings?club_id=' . urlencode((string) tenant()->club_id) . '&v=' . time();
 
         try {
             $response = Http::withOptions([
