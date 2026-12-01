@@ -1019,8 +1019,58 @@ input[type="checkbox"]:checked {
             // Set initial state (checked → hidden)
             if (shippingCheckbox.is(':checked')) shippingArea.hide();
 
+            // Clear field error styling on input/change
+            $('#payment-form').on('input change', '.required', function () {
+                if ($.trim($(this).val() || '') !== '') {
+                    $(this).closest('.form-group').removeClass('error');
+                }
+            });
+
             // Handle form submission
-            $('#payment-form').on('submit', function () {
+            $('#payment-form').on('submit', function (e) {
+                var fieldErrors = [];
+                var errorMsgContainer = document.getElementById('error-msg');
+                if (errorMsgContainer) {
+                    errorMsgContainer.innerHTML = '';
+                }
+
+                $('#payment-form .required').each(function () {
+                    var $field = $(this);
+                    var $formGroup = $field.closest('.form-group');
+                    $formGroup.removeClass('error');
+
+                    // Skip fields inside hidden shipping/delivery/postcode areas
+                    if ($field.closest('.shipping_address_area').length && !$field.closest('.shipping_address_area').is(':visible')) {
+                        return;
+                    }
+                    if (!$field.is(':visible') && !$field.next('.nice-select').is(':visible')) {
+                        return;
+                    }
+
+                    if ($.trim($field.val() || '') === '') {
+                        $formGroup.addClass('error');
+                        var msg = $field.attr('data-msg');
+                        if (msg) {
+                            fieldErrors.push(msg);
+                        }
+                    }
+                });
+
+                if (fieldErrors.length > 0) {
+                    e.preventDefault();
+                    if (errorMsgContainer) {
+                        var html = '<div class="autoDismissAlert alert alert-danger alert-dismissible fade show" role="alert">';
+                        html += 'Whoops, the following fields are required but not filled in correctly:<br>';
+                        html += fieldErrors.map(function (err) { return err + '<br>'; }).join('');
+                        html += '</div>';
+                        errorMsgContainer.innerHTML = html;
+                        $('html, body').animate({
+                            scrollTop: $(errorMsgContainer).offset().top - 100
+                        }, 300);
+                    }
+                    return false;
+                }
+
                 submitBtn
                 .prop('disabled', true)
                 .text('PLEASE WAIT...')
