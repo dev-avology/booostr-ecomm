@@ -30,22 +30,15 @@ class CheckStandaloneStore
             ], 403);
         }
 
-        // 3. Standalone store is OFF: redirect visitor to their club website
-        $clubInfo = function_exists('tenant_club_info') ? tenant_club_info() : [];
-        $clubUrl = $clubInfo['club_url'] ?? null;
+        // 3. Standalone store is OFF: redirect visitor to the club's Booostr listing page
+        $clubSlug = function_exists('tenant') ? trim((string) (tenant('id') ?? ''), '/') : '';
 
-        if (!empty($clubUrl) && filter_var($clubUrl, FILTER_VALIDATE_URL)) {
-            $parsedClubHost = parse_url($clubUrl, PHP_URL_HOST);
-            $currentHost = $request->getHost();
-
-            // Guard against infinite redirect loops if club_url is identical to current store domain
-            if ($parsedClubHost && strcasecmp($parsedClubHost, $currentHost) !== 0) {
-                return redirect()->away($clubUrl);
-            }
+        if ($clubSlug !== '') {
+            return redirect()->away('https://booostr.co/listing/' . $clubSlug . '/');
         }
 
-        // Fallback: Redirect to central Booostr app if no external club website configured
-        return redirect()->away('https://app.booostr.co');
+        // Fallback if tenant slug is unavailable
+        return redirect()->away('https://booostr.co');
     }
 }
 
