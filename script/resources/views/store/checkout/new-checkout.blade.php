@@ -277,8 +277,9 @@ input[type="checkbox"]:checked {
                         <!-- Topbar Left -->
                         <div class="topbar-left">
                             <ul class="topbar-left-inner">
-                                @if (!empty(tenant()->logo))
-                                    <li><a href="#"><img src="{{ env('WP_URL') }}{{ tenant()->logo }}"
+                                @php $clubLogo = function_exists('tenant_club_logo') ? tenant_club_logo() : null; @endphp
+                                @if (!empty($clubLogo))
+                                    <li><a href="#"><img src="{{ $clubLogo }}"
                                                 style="max-width: 80px;" /></a></li>
                                 @else
                                     <li><a
@@ -719,8 +720,17 @@ input[type="checkbox"]:checked {
                                                 </div>
                                             </div>
                                             
+                                            @php
+                                                $requireProcessingFee = function_exists('is_club_processing_fee_required') ? is_club_processing_fee_required() : false;
+                                            @endphp
                                             <div class="alert alert-success success-sec" role="alert">
-                                               <input type="checkbox" id="cover_fee_checkbox" checked value="cover_fee" name="cover_fee_checkbox" />   Yes! I would like to help {{ ucfirst(str_replace(['-', '_'], ' ', tenant()->id)) }} lower their costs by covering the processing fees for this transaction. <span class="learn-more"><a data-bs-toggle="modal" data-bs-target="#transactionModal">Learn More</a> </span>
+                                                @if($requireProcessingFee)
+                                                    <input type="hidden" name="cover_fee_checkbox" value="cover_fee" />
+                                                    <input type="checkbox" id="cover_fee_checkbox" checked disabled value="cover_fee" />
+                                                @else
+                                                    <input type="checkbox" id="cover_fee_checkbox" checked value="cover_fee" name="cover_fee_checkbox" />
+                                                @endif
+                                                Yes! I would like to help {{ ucfirst(str_replace(['-', '_'], ' ', tenant()->id)) }} lower their costs by covering the processing fees for this transaction. <span class="learn-more"><a data-bs-toggle="modal" data-bs-target="#transactionModal">Learn More</a> </span>
                                             </div>
                                             
                                             <ul>
@@ -1019,8 +1029,58 @@ input[type="checkbox"]:checked {
             // Set initial state (checked → hidden)
             if (shippingCheckbox.is(':checked')) shippingArea.hide();
 
+            // Clear field error styling on input/change
+            $('#payment-form').on('input change', '.required', function () {
+                if ($.trim($(this).val() || '') !== '') {
+                    $(this).closest('.form-group').removeClass('error');
+                }
+            });
+
             // Handle form submission
-            $('#payment-form').on('submit', function () {
+            $('#payment-form').on('submit', function (e) {
+                var fieldErrors = [];
+                var errorMsgContainer = document.getElementById('error-msg');
+                if (errorMsgContainer) {
+                    errorMsgContainer.innerHTML = '';
+                }
+
+                $('#payment-form .required').each(function () {
+                    var $field = $(this);
+                    var $formGroup = $field.closest('.form-group');
+                    $formGroup.removeClass('error');
+
+                    // Skip fields inside hidden shipping/delivery/postcode areas
+                    if ($field.closest('.shipping_address_area').length && !$field.closest('.shipping_address_area').is(':visible')) {
+                        return;
+                    }
+                    if (!$field.is(':visible') && !$field.next('.nice-select').is(':visible')) {
+                        return;
+                    }
+
+                    if ($.trim($field.val() || '') === '') {
+                        $formGroup.addClass('error');
+                        var msg = $field.attr('data-msg');
+                        if (msg) {
+                            fieldErrors.push(msg);
+                        }
+                    }
+                });
+
+                if (fieldErrors.length > 0) {
+                    e.preventDefault();
+                    if (errorMsgContainer) {
+                        var html = '<div class="autoDismissAlert alert alert-danger alert-dismissible fade show" role="alert">';
+                        html += 'Whoops, the following fields are required but not filled in correctly:<br>';
+                        html += fieldErrors.map(function (err) { return err + '<br>'; }).join('');
+                        html += '</div>';
+                        errorMsgContainer.innerHTML = html;
+                        $('html, body').animate({
+                            scrollTop: $(errorMsgContainer).offset().top - 100
+                        }, 300);
+                    }
+                    return false;
+                }
+
                 submitBtn
                 .prop('disabled', true)
                 .text('PLEASE WAIT...')

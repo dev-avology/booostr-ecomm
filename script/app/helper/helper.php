@@ -1073,6 +1073,51 @@ if (!function_exists('tenant_club_logo')) {
     }
 }
 
+if (!function_exists('tenant_club_checkout_settings')) {
+    /**
+     * Fetch live club checkout settings from WordPress API (always uncached via v=time()).
+     */
+    function tenant_club_checkout_settings(): array
+    {
+        if (!function_exists('tenant') || empty(tenant()->club_id)) {
+            return [];
+        }
+        $url = 'https://app.booostr.co/wp-json/booostr/v1/get-club-checkout-settings?club_id=' . urlencode((string) tenant()->club_id) . '&v=' . time();
+
+        try {
+            $response = Http::withOptions([
+                'verify' => false,
+            ])->timeout(10)->get($url);
+
+            if ($response->successful()) {
+                $result = $response->json();
+                if (!empty($result['success']) && !empty($result['club_settings']) && is_array($result['club_settings'])) {
+                    return $result['club_settings'];
+                }
+            }
+        } catch (\Throwable $e) {
+            \Log::warning('Tenant checkout settings fetch failed', [
+                'message' => $e->getMessage(),
+            ]);
+        }
+
+        return [];
+    }
+}
+
+if (!function_exists('is_club_processing_fee_required')) {
+    /**
+     * Whether the club requires supporters to cover checkout processing fees.
+     */
+    function is_club_processing_fee_required(): bool
+    {
+        $settings = tenant_club_checkout_settings();
+        $val = $settings['processingfee'] ?? null;
+
+        return in_array(strtolower(trim((string) $val)), ['1', 'true', 'on', 'yes'], true);
+    }
+}
+
 if (!function_exists('store_receipt_mail_from')) {
     /**
      * From address/name for store product checkout receipt emails.

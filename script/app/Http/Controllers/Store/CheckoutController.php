@@ -1360,8 +1360,10 @@ class CheckoutController extends Controller
        //$total_amount = $total_amount+$credit_card_fee + $booster_platform_fee;
 
 
+       $coverFeeEnabled = !empty($request->cover_fee_checkbox) || (function_exists('is_club_processing_fee_required') && is_club_processing_fee_required());
+
        $cover_fee = 0;
-       if($request->cover_fee_checkbox){
+       if($coverFeeEnabled){
         $cover_fee = $total_amount + $credit_card_fee + $booster_platform_fee;
             
         $credit_card_fee = credit_card_fee($cover_fee);
@@ -1386,7 +1388,7 @@ class CheckoutController extends Controller
         Stripe::setApiKey($gateway->test_mode == 1 ? $gateway_data_info->test_secret_key : $gateway_data_info->secret_key);
 
         // $total_application_fee = $credit_card_fee + $booster_platform_fee;
-        $total_application_fee = $request->cover_fee_checkbox
+        $total_application_fee = $coverFeeEnabled
         ? ($cover_fee + $ticket_fee_total)
         : ($credit_card_fee + $booster_platform_fee + $ticket_fee_total);
     
