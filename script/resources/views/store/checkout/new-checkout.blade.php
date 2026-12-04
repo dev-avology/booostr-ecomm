@@ -577,6 +577,23 @@ input[type="checkbox"]:checked {
                                             </div>
                                         </div>
                                     @endif
+                                    @if (function_exists('is_allow_cash_check_payment') && is_allow_cash_check_payment())
+                                        <div class="single-widget payment_method_area mt-3">
+                                            <h3 class="mb-2">{{ __('Payment Method') }}</h3>
+                                            <div class="content">
+                                                <div class="checkbox">
+                                                    <label class="checkbox-inline d-block mb-2" for="payment_method_card">
+                                                        <input type="radio" name="payment_method" id="payment_method_card" class="payment_method_radio me-2" value="card" checked>
+                                                        <span>{{ __('Credit / Debit Card') }}</span>
+                                                    </label>
+                                                    <label class="checkbox-inline d-block mb-2" for="payment_method_cash_check">
+                                                        <input type="radio" name="payment_method" id="payment_method_cash_check" class="payment_method_radio me-2" value="cash_check">
+                                                        <span>{{ __('Cash / Check / Offline Payment') }}</span>
+                                                    </label>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    @endif
                                     @php 
                                     $club_info = tenant_club_info(); 
                              
@@ -723,7 +740,7 @@ input[type="checkbox"]:checked {
                                             @php
                                                 $requireProcessingFee = function_exists('is_club_processing_fee_required') ? is_club_processing_fee_required() : false;
                                             @endphp
-                                            <div class="alert alert-success success-sec" role="alert">
+                                            <div class="alert alert-success success-sec cover-fee-wrapper" role="alert">
                                                 @if($requireProcessingFee)
                                                     <input type="hidden" name="cover_fee_checkbox" value="cover_fee" />
                                                     <input type="checkbox" id="cover_fee_checkbox" checked disabled value="cover_fee" />
@@ -1010,7 +1027,7 @@ input[type="checkbox"]:checked {
         @if ($source_code == 'off')
             <script type="text/javascript" src="{{ asset('theme/disable-source-code.js') }}"></script>
         @endif
-        <script type="text/javascript" src="{{ asset('checkout/js/new-checkout.js') }}?v=1.0.0"></script>
+        <script type="text/javascript" src="{{ asset('checkout/js/new-checkout.js') }}?v=1.0.1"></script>
     @endpush
     @push('js')
         <script src="https://js.stripe.com/v3/"></script>

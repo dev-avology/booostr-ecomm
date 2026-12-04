@@ -53,7 +53,6 @@ Route::group(['middleware' => ['Isinstalled','InitializeTenancyByDomain','Preven
         Route::get('/wishlist', 'Store\PageController@wishlist');
         Route::get('/checkout', 'Store\CheckoutController@subdomainCheckout')->name('store.checkout');
         Route::get('/thanks', 'Store\PageController@thanks');
-        Route::get('/checkout/payment/{order_id}', 'Store\CheckoutController@paymentPage')->name('checkout.payment');
         Route::get('/contact', 'Store\PageController@contact');
         Route::post('/contact/send', 'Store\PageController@contact_send')->middleware('throttle:2,1');
         Route::get('locale/lang', 'LocalizationController@store')->name('language.set');
@@ -128,6 +127,7 @@ Route::group(['middleware' => ['Isinstalled','InitializeTenancyByDomain','Preven
     Route::post('/applyTax', 'Store\CheckoutController@applyTax')->name('checkout.applyTax');
     Route::post('/checkout/make-order', 'Store\CheckoutController@makeOrder')->name('checkout.makeorder');
     Route::post('/checkout/new-make-order', 'Store\CheckoutController@newMakeOrder')->name('checkout.newmakeorder');
+    Route::get('/checkout/payment/{order_id}', 'Store\CheckoutController@paymentPage')->name('checkout.payment');
     Route::post('/checkout/process-payment/{order_id}', 'Store\CheckoutController@processPayment')->name('checkout.processPayment');
     Route::get('/checkout/process-payment/{order_id}', 'Store\CheckoutController@processPayment')->name('checkout.processPayment');
     Route::get('/payment/success', 'Store\CheckoutController@success')->name('checkout.success');

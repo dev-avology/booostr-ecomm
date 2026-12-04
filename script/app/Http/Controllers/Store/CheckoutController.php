@@ -177,12 +177,26 @@ class CheckoutController extends Controller
 
 
 
-        if(Session::has('redirect_url')){
-            $redirect_url=Session::get('redirect_url');
-        }else{
-            $redirect_url = str_replace(['slash','{slash}'],['/','/'],$redirect_url);
-            $redirect_url=!empty(base64_decode($redirect_url))?base64_decode($redirect_url):"/";
-            Session::put('redirect_url',$redirect_url);
+        $decodedRedirectUrl = null;
+        if (!empty($redirect_url) && $redirect_url !== '/') {
+            $sanitizedRedirect = str_replace(['slash', '{slash}'], ['/', '/'], $redirect_url);
+            $decoded = base64_decode($sanitizedRedirect, true);
+            if ($decoded === false) {
+                $decoded = base64_decode($sanitizedRedirect);
+            }
+            if (!empty($decoded)) {
+                $decodedRedirectUrl = $decoded;
+            }
+        }
+
+        if (!empty($decodedRedirectUrl)) {
+            $redirect_url = $decodedRedirectUrl;
+            Session::put('redirect_url', $redirect_url);
+        } elseif (Session::has('redirect_url')) {
+            $redirect_url = Session::get('redirect_url');
+        } else {
+            $redirect_url = "/";
+            Session::put('redirect_url', $redirect_url);
         }
 
         if(Session::has('cartid')){
@@ -413,12 +427,26 @@ class CheckoutController extends Controller
     public function direct_checkout(Request $request,$cartid='',$redirect_url='/')
     {
 
-        if(Session::has('redirect_url')){
-            $redirect_url=Session::get('redirect_url');
-        }else{
-            $redirect_url = str_replace(['slash','{slash}'],['/','/'],$redirect_url);
-            $redirect_url=!empty(base64_decode($redirect_url))?base64_decode($redirect_url):"/";
-            Session::put('redirect_url',$redirect_url);
+        $decodedRedirectUrl = null;
+        if (!empty($redirect_url) && $redirect_url !== '/') {
+            $sanitizedRedirect = str_replace(['slash', '{slash}'], ['/', '/'], $redirect_url);
+            $decoded = base64_decode($sanitizedRedirect, true);
+            if ($decoded === false) {
+                $decoded = base64_decode($sanitizedRedirect);
+            }
+            if (!empty($decoded)) {
+                $decodedRedirectUrl = $decoded;
+            }
+        }
+
+        if (!empty($decodedRedirectUrl)) {
+            $redirect_url = $decodedRedirectUrl;
+            Session::put('redirect_url', $redirect_url);
+        } elseif (Session::has('redirect_url')) {
+            $redirect_url = Session::get('redirect_url');
+        } else {
+            $redirect_url = "/";
+            Session::put('redirect_url', $redirect_url);
         }
 
         if(Session::has('cartid')){
@@ -898,12 +926,26 @@ class CheckoutController extends Controller
     {
         Session::forget('is_standalone_checkout');
 
-        if(Session::has('redirect_url')){
-            $redirect_url=Session::get('redirect_url');
-        }else{
-            $redirect_url = str_replace(['slash','{slash}'],['/','/'],$redirect_url);
-            $redirect_url=!empty(base64_decode($redirect_url))?base64_decode($redirect_url):"/";
-            Session::put('redirect_url',$redirect_url);
+        $decodedRedirectUrl = null;
+        if (!empty($redirect_url) && $redirect_url !== '/') {
+            $sanitizedRedirect = str_replace(['slash', '{slash}'], ['/', '/'], $redirect_url);
+            $decoded = base64_decode($sanitizedRedirect, true);
+            if ($decoded === false) {
+                $decoded = base64_decode($sanitizedRedirect);
+            }
+            if (!empty($decoded)) {
+                $decodedRedirectUrl = $decoded;
+            }
+        }
+
+        if (!empty($decodedRedirectUrl)) {
+            $redirect_url = $decodedRedirectUrl;
+            Session::put('redirect_url', $redirect_url);
+        } elseif (Session::has('redirect_url')) {
+            $redirect_url = Session::get('redirect_url');
+        } else {
+            $redirect_url = "/";
+            Session::put('redirect_url', $redirect_url);
         }
 
         if(Session::has('cartid')){
@@ -1613,6 +1655,7 @@ class CheckoutController extends Controller
                 $customer_info['sms_consent'] = $sms_consent;
                 $customer_info['ticket_fee_total'] = $ticket_fee_total;
                 $customer_info['is_standalone'] = Session::get('is_standalone_checkout') ? 1 : 0;
+                $customer_info['redirect_url'] = Session::get('is_standalone_checkout') ? url('/') : $redirect_url;
 
                         
                  Session::put('stripe_customer_data', [
@@ -1778,6 +1821,9 @@ class CheckoutController extends Controller
         if (!empty($meta['is_standalone'])) {
             Session::put('is_standalone_checkout', true);
             Session::put('redirect_url', url('/'));
+        } elseif (!empty($meta['redirect_url'])) {
+            Session::forget('is_standalone_checkout');
+            Session::put('redirect_url', $meta['redirect_url']);
         }
         
        $stripe_customer = Session::get('stripe_customer_data', []);
@@ -2017,6 +2063,9 @@ for ($i = 1; $i <= (int) $item->qty; $i++) {
          Stripe::setApiKey($gateway->test_mode ? $gateway_data->test_secret_key : $gateway_data->secret_key);
         
                 $ordermeta=json_decode($order->ordermeta->value ?? '',true);
+                if (!empty($ordermeta['redirect_url'])) {
+                    $redirect_url = $ordermeta['redirect_url'];
+                }
 
         if($order->transaction_id){
             
@@ -2158,12 +2207,13 @@ for ($i = 1; $i <= (int) $item->qty; $i++) {
         
         
         $redirect_host = parse_url($redirect_url, PHP_URL_HOST);
-        $isStandalone = !empty($ordermeta['is_standalone'])
-            || Session::get('is_standalone_checkout')
-            || empty($redirect_url)
-            || $redirect_url == '/'
-            || $redirect_url == url('/')
-            || $redirect_host === request()->getHost();
+        $isStandalone = array_key_exists('is_standalone', $ordermeta ?? [])
+            ? !empty($ordermeta['is_standalone'])
+            : (Session::get('is_standalone_checkout')
+                || empty($redirect_url)
+                || $redirect_url == '/'
+                || $redirect_url == url('/')
+                || $redirect_host === request()->getHost());
 
         if ($isStandalone) {
             Session::put('invoice_no', $order->invoice_no);
@@ -2177,12 +2227,13 @@ for ($i = 1; $i <= (int) $item->qty; $i++) {
             \Log::error('Payment processing error: ' . $e->getMessage());
 
             $redirect_host = parse_url($redirect_url, PHP_URL_HOST);
-            $isStandalone = !empty($ordermeta['is_standalone'])
-                || Session::get('is_standalone_checkout')
-                || empty($redirect_url)
-                || $redirect_url == '/'
-                || $redirect_url == url('/')
-                || $redirect_host === request()->getHost();
+            $isStandalone = array_key_exists('is_standalone', $ordermeta ?? [])
+                ? !empty($ordermeta['is_standalone'])
+                : (Session::get('is_standalone_checkout')
+                    || empty($redirect_url)
+                    || $redirect_url == '/'
+                    || $redirect_url == url('/')
+                    || $redirect_host === request()->getHost());
 
             if ($isStandalone) {
                 return redirect()->route('checkout.payment', $order_id)->with('error', 'Payment failed: ' . $e->getMessage());
