@@ -426,6 +426,10 @@ function calculateTotal(state = cartState){
   $('.cart_subtotal').text(amount_format(state.Rsubtotal));
   $('.cart_discount').text(amount_format(state.Rdiscount));
   $('.shipping_fee').text(amount_format(state.Rshipping));
+  if (state.Rshipping > 0) {
+    $('.shipping-item').show();
+    $('.shipping_fee').show();
+  }
   $('.cart_tax').text(amount_format(state.Rtax));
   $('.cart_total').text(amount_format(newtotal));
 }

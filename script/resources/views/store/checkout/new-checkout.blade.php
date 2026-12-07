@@ -1027,7 +1027,7 @@ input[type="checkbox"]:checked {
         @if ($source_code == 'off')
             <script type="text/javascript" src="{{ asset('theme/disable-source-code.js') }}"></script>
         @endif
-        <script type="text/javascript" src="{{ asset('checkout/js/new-checkout.js') }}?v=1.0.2"></script>
+        <script type="text/javascript" src="{{ asset('checkout/js/new-checkout.js') }}?v=1.0.3"></script>
     @endpush
     @push('js')
         <script src="https://js.stripe.com/v3/"></script>
