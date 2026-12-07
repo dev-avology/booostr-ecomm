@@ -161,11 +161,13 @@ class SitesettingsController extends Controller
             $standaloneStore = Option::where('key', 'standalone_store_status')->first();
             $standalone_store_status = $standaloneStore ? $standaloneStore->value : 'off';
 
+            $allow_cash_check_payment = is_allow_cash_check_payment();
+
             $subdomainRecord = tenant()->subdomain ?? null;
             $subdomainHost = $subdomainRecord ? $subdomainRecord->domain : (tenant('id') . '.' . env('APP_PROTOCOLESS_URL'));
             $subdomainUrl = 'https://' . preg_replace('#^https?://#', '', $subdomainHost);
 
-           return view('seller.settings.general',['languages' => $languages, 'lat_lang' => $lat_lang, 'address' => $address, 'store_name' => $store_name, 'measurment_type' => $measurment_type, 'tax' => $tax, 'free_shipping' => $free_shipping, 'min_cart_total' => $min_cart_total, 'shipping_method' => $shipping_method, 'store_sender_email' => $store_sender_email, 'invoice_data' => $invoice_data, 'timezone' => $timezone, 'default_language' => $default_language, 'weight_type' => $weight_type, 'currency_info' => $currency_info, 'average_times' => $average_times, 'order_method' => $order_method, 'order_settings' => $order_settings, 'whatsapp_no' => $whatsapp_no, 'whatsapp_settings' => $whatsapp_settings, 'banner_logo' => $banner_logo, 'bannerUrlValue' => $bannerUrlValue, 'credit_card_processing_method' => $credit_card_processing_method, 'inperson_pickup' => $inperson_pickup, 'pickup_details' => $pickup_details, 'allow_in_person_pickup' => $allow_in_person_pickup, 'standalone_store_status' => $standalone_store_status, 'subdomainUrl' => $subdomainUrl]);
+           return view('seller.settings.general',['languages' => $languages, 'lat_lang' => $lat_lang, 'address' => $address, 'store_name' => $store_name, 'measurment_type' => $measurment_type, 'tax' => $tax, 'free_shipping' => $free_shipping, 'min_cart_total' => $min_cart_total, 'shipping_method' => $shipping_method, 'store_sender_email' => $store_sender_email, 'invoice_data' => $invoice_data, 'timezone' => $timezone, 'default_language' => $default_language, 'weight_type' => $weight_type, 'currency_info' => $currency_info, 'average_times' => $average_times, 'order_method' => $order_method, 'order_settings' => $order_settings, 'whatsapp_no' => $whatsapp_no, 'whatsapp_settings' => $whatsapp_settings, 'banner_logo' => $banner_logo, 'bannerUrlValue' => $bannerUrlValue, 'credit_card_processing_method' => $credit_card_processing_method, 'inperson_pickup' => $inperson_pickup, 'pickup_details' => $pickup_details, 'allow_in_person_pickup' => $allow_in_person_pickup, 'standalone_store_status' => $standalone_store_status, 'allow_cash_check_payment' => $allow_cash_check_payment, 'subdomainUrl' => $subdomainUrl]);
        }
       
     }
@@ -592,6 +594,13 @@ class SitesettingsController extends Controller
              ['value' => $standaloneStoreStatus, 'autoload' => 1]
          );
          TenantCacheClear('standalone_store_status');
+
+         $allowCashCheckPayment = $request->boolean('allow_cash_check_payment') ? '1' : '0';
+         Option::updateOrCreate(
+             ['key' => 'allow_cash_check_payment'],
+             ['value' => $allowCashCheckPayment, 'autoload' => 1]
+         );
+         TenantCacheClear('allow_cash_check_payment');
 
          bust_pos_api_cache();
            

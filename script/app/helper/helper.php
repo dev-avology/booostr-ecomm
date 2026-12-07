@@ -82,6 +82,13 @@ function get_option($key,$decode=false)
     
 }
 
+if (!function_exists('is_allow_cash_check_payment')) {
+	function is_allow_cash_check_payment(): bool
+	{
+		return (int) get_option('allow_cash_check_payment') === 1;
+	}
+}
+
 function load_whatsapp(){
 	return view('components.whatsapp');
 }

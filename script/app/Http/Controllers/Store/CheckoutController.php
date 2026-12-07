@@ -1393,80 +1393,99 @@ class CheckoutController extends Controller
 
        $total_discount=str_replace(',','',Cart::discount());
 
-      $total_amount = (float) $total_amount + $shipping_price;
+       $total_amount = (float) $total_amount + $shipping_price;
 
-       $credit_card_fee = credit_card_fee($total_amount);
+       if ($request->input('payment_method') === 'cash_check'
+           && (!function_exists('is_allow_cash_check_payment') || !is_allow_cash_check_payment())) {
+           return redirect()->back()->with('error', 'Cash/Check payment option is no longer available. Please refresh the page.');
+       }
 
-       $booster_platform_fee = booster_club_chagre($total_amount);
+       $isCashCheck = ($request->input('payment_method') === 'cash_check')
+           && function_exists('is_allow_cash_check_payment')
+           && is_allow_cash_check_payment();
 
-       //$total_amount = $total_amount+$credit_card_fee + $booster_platform_fee;
+       if ($isCashCheck) {
+           $credit_card_fee = 0;
+           $booster_platform_fee = 0;
+           $coverFeeEnabled = false;
+           $cover_fee = 0;
+       } else {
+           $credit_card_fee = credit_card_fee($total_amount);
 
+           $booster_platform_fee = booster_club_chagre($total_amount);
 
-       $coverFeeEnabled = !empty($request->cover_fee_checkbox) || (function_exists('is_club_processing_fee_required') && is_club_processing_fee_required());
+           $coverFeeEnabled = !empty($request->cover_fee_checkbox) || (function_exists('is_club_processing_fee_required') && is_club_processing_fee_required());
 
-       $cover_fee = 0;
-       if($coverFeeEnabled){
-        $cover_fee = $total_amount + $credit_card_fee + $booster_platform_fee;
-            
-        $credit_card_fee = credit_card_fee($cover_fee);
+           $cover_fee = 0;
+           if($coverFeeEnabled){
+               $cover_fee = $total_amount + $credit_card_fee + $booster_platform_fee;
 
-        $booster_platform_fee = booster_club_chagre($cover_fee);
+               $credit_card_fee = credit_card_fee($cover_fee);
 
-        $cover_fee =  $credit_card_fee + $booster_platform_fee;  
-        
+               $booster_platform_fee = booster_club_chagre($cover_fee);
+
+               $cover_fee =  $credit_card_fee + $booster_platform_fee;
+           }
        }
 
        $total_amount += $cover_fee;
 
        $revenue = $total_amount-($tax + $booster_platform_fee + $credit_card_fee);
 
-       $gateway=Getway::where('status','!=',0)->where('namespace','=',\App\Lib\Stripe::class)->first();
+       $paymentIntent = null;
+       if ($isCashCheck) {
+           $gateway = Getway::where('name', 'cash')->first();
+           if (!$gateway) {
+               return redirect()->back()->with('error', 'Cash/Check payment gateway is not configured.');
+           }
+       } else {
+           $gateway=Getway::where('status','!=',0)->where('namespace','=',\App\Lib\Stripe::class)->first();
 
-       //Process Payment
-        $gateway_data_info = json_decode($gateway->data);
+           //Process Payment
+           $gateway_data_info = json_decode($gateway->data);
 
-        $booostr_stripe_account = $gateway_data_info->stripe_account_id;
+           $booostr_stripe_account = $gateway_data_info->stripe_account_id;
 
-        Stripe::setApiKey($gateway->test_mode == 1 ? $gateway_data_info->test_secret_key : $gateway_data_info->secret_key);
+           Stripe::setApiKey($gateway->test_mode == 1 ? $gateway_data_info->test_secret_key : $gateway_data_info->secret_key);
 
-        // $total_application_fee = $credit_card_fee + $booster_platform_fee;
-        $total_application_fee = $coverFeeEnabled
-        ? ($cover_fee + $ticket_fee_total)
-        : ($credit_card_fee + $booster_platform_fee + $ticket_fee_total);
-    
-        $club_receives = $total_amount - $total_application_fee;
+           $total_application_fee = $coverFeeEnabled
+           ? ($cover_fee + $ticket_fee_total)
+           : ($credit_card_fee + $booster_platform_fee + $ticket_fee_total);
 
-        $nameParts = preg_split('/\s+/', trim($request->name), 2);
-        
-        Session::put('stripe_customer_data', [
-            'first_name' => $nameParts[0] ?? '',
-            'last_name'  => $nameParts[1] ?? '',
-            'name'       => $request->name ?? '',
-            'email'      => $request->email ?? '',
-            'phone'      => $request->phone ?? '',
-        ]);
+           $club_receives = $total_amount - $total_application_fee;
 
-        $credit_card_processing_method = Option::where('key', 'credit_card_processing_method')->first();
-        $credit_card_processing_method = $credit_card_processing_method ? $credit_card_processing_method->value : 'manual';
-        $captureMethod = ($credit_card_processing_method === 'auto') ? 'automatic' : 'manual';
+           $nameParts = preg_split('/\s+/', trim($request->name), 2);
 
-        $paymentIntent = PaymentIntent::create([
-            'amount' => round($total_amount * 100),
-            'currency' => 'usd',
-            'capture_method' => $captureMethod,
-            // 'application_fee_amount' => round($cover_fee * 100),
-            'application_fee_amount' => round($total_application_fee * 100),
-            'transfer_data' => [
-                'destination' => $booostr_stripe_account,
-            ],
-            'metadata' => [
-                'credit_card_fee' => number_format($credit_card_fee, 2),
-                'booster_platform_fee' => number_format($booster_platform_fee, 2),
-                'total_fees' => number_format($total_application_fee, 2),
-                'club_receives' => number_format($club_receives, 2),
-            ],
-            'automatic_payment_methods' => ['enabled' => true],
-        ]);
+           Session::put('stripe_customer_data', [
+               'first_name' => $nameParts[0] ?? '',
+               'last_name'  => $nameParts[1] ?? '',
+               'name'       => $request->name ?? '',
+               'email'      => $request->email ?? '',
+               'phone'      => $request->phone ?? '',
+           ]);
+
+           $credit_card_processing_method = Option::where('key', 'credit_card_processing_method')->first();
+           $credit_card_processing_method = $credit_card_processing_method ? $credit_card_processing_method->value : 'manual';
+           $captureMethod = ($credit_card_processing_method === 'auto') ? 'automatic' : 'manual';
+
+           $paymentIntent = PaymentIntent::create([
+               'amount' => round($total_amount * 100),
+               'currency' => 'usd',
+               'capture_method' => $captureMethod,
+               // 'application_fee_amount' => round($cover_fee * 100),
+               'application_fee_amount' => round($total_application_fee * 100),
+               'transfer_data' => [
+                   'destination' => $booostr_stripe_account,
+               ],
+               'metadata' => [
+                   'credit_card_fee' => number_format($credit_card_fee, 2),
+                   'booster_platform_fee' => number_format($booster_platform_fee, 2),
+                   'total_fees' => number_format($total_application_fee, 2),
+                   'club_receives' => number_format($club_receives, 2),
+               ],
+               'automatic_payment_methods' => ['enabled' => true],
+           ]);
+       }
 
        
 
@@ -1522,8 +1541,8 @@ class CheckoutController extends Controller
             $order->total = $total_amount;
             $order->order_method = $order_method ?? 'delivery';
             $order->notify_driver = $notify_driver;
-            $order->transaction_id = $paymentIntent->id;
-            $order->payment_status = 0;
+            $order->transaction_id = $isCashCheck ? null : $paymentIntent->id;
+            $order->payment_status = $isCashCheck ? 4 : 0;
             $order->placed_at = tenant_now('Y-m-d H:i:s');
             $order->save();
             
@@ -1656,6 +1675,9 @@ class CheckoutController extends Controller
                 $customer_info['ticket_fee_total'] = $ticket_fee_total;
                 $customer_info['is_standalone'] = Session::get('is_standalone_checkout') ? 1 : 0;
                 $customer_info['redirect_url'] = Session::get('is_standalone_checkout') ? url('/') : $redirect_url;
+                if ($isCashCheck) {
+                    $customer_info['payment_method_label'] = 'cash/check';
+                }
 
                         
                  Session::put('stripe_customer_data', [
@@ -1791,6 +1813,26 @@ class CheckoutController extends Controller
 
 
           //  return redirect()->away($redirect_url . '/?tab=thankyou&club_id='.Tenant('club_id').'&invoice_id='.$order->invoice_no.'&type=success&message=Thanks for your purchase. Your order number is ' . $order->invoice_no);
+
+            if ($isCashCheck) {
+                try {
+                    \App\Lib\Helper\Ordernotification::makeNotifyToAdmin($order);
+                    $customerEmail = trim((string) ($request->email ?? ''));
+                    if ($customerEmail !== '') {
+                        \App\Lib\NotifyToUser::sendEmail($order, $customerEmail, 'user');
+                    }
+                } catch (\Throwable $mailEx) {
+                    \Log::error('Cash/Check checkout email error: ' . $mailEx->getMessage());
+                }
+
+                if (!empty($customer_info['is_standalone'])) {
+                    Session::put('invoice_no', $order->invoice_no);
+                    Cart::destroy('default');
+                    return redirect('/thanks?invoice_id=' . $order->invoice_no);
+                }
+
+                return redirect()->away($redirect_url . '/?tab=thankyou&club_id=' . Tenant('club_id') . '&invoice_id=' . $order->invoice_no . '&type=success&message=Thanks for your purchase. Your order number is ' . $order->invoice_no);
+            }
 
             return redirect()->route('checkout.payment', $order->invoice_no);
 

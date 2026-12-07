@@ -1222,7 +1222,7 @@
           <div class="col-lg-8">
             <div class="card">
               <div class="card-body">
-                    <div class="from-group row mb-2">
+                    <div class="from-group row mb-0">
                         <label for="" class="col-lg-12">{{ __('Set Your Credit Card Processing Method ') }} </label>
                         <div class="col-lg-12">
                             <select class="form-control selectric" name="credit_card_processing_method">
@@ -1236,6 +1236,20 @@
                        <p><b>{{ __('The Default method') }}</b> {{ __('means you need to review each transaction, approve it and manually capture each order\'s payment. This is set this way as it is the safest way to protect against fraudulent transactions.') }} </p>
                        <p><b>The Automatic Capture method</b> {{ __('means you want the system to capture any order that Stripe Radar (fraud analysis) identifies as a LOW RISK of fraud. Any order you receive that Stripe Radar identifies as MEDIUM or HIGH RISK of fraud will still need to reviewed, approved and either manually capture or cancelled.') }} </p></label>
 
+                    </div>
+
+                    <div class="from-group row mb-0">
+                        <div class="col-lg-12">
+                            <div class="form-check mb-1">
+                                <input type="checkbox" class="form-check-input" id="allow_cash_check_payment" name="allow_cash_check_payment" value="1" @if(!empty($allow_cash_check_payment)) checked @endif>
+                                <label class="form-check-label font-weight-bold" for="allow_cash_check_payment">
+                                    {{ __('Allow Cash, Check & Other Offline Payments') }}
+                                </label>
+                            </div>
+                        </div>
+                        <label class="col-lg-12 mb-0">
+                            <p class="mb-0">{{ __('When checked, supporters can choose to pay for their online purchases with (non-credit card) methods outside of Booostr\'s online payment processing, including by cash, check, Venmo, Zelle, or other offline methods. This is useful when accepting payments in person or by mail, however it does mean you need to be careful to wait and ship or deliver any orders after you have received payment. Turning this option on, will show Cash/Check payment option for any store related purchase and display in: Stand Alone Store Checkout, Site Builder Store Integrated Checkout, Booostr Profile Store Integrated Checkout. This does not impact Point of Sale App as those are in-person transactions where cash/check are always options for payment.') }}</p>
+                        </label>
                     </div>
 
               </div>

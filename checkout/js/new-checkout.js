@@ -110,6 +110,18 @@ $(document).on('change','#cover_fee_checkbox',function(){
 	calculateTotal(cartState);
 });
 
+$(document).on('change','input[name="payment_method"]',function(){
+	var isCashCheck = $(this).val() === 'cash_check';
+	if (isCashCheck) {
+		$('.cover-fee-wrapper').hide();
+		$('#submit_btn').text('Place Order');
+	} else {
+		$('.cover-fee-wrapper').show();
+		$('#submit_btn').text('Continue to Payment');
+	}
+	calculateTotal(cartState);
+});
+
 
 function calculateShipping(){
 
@@ -396,8 +408,9 @@ function recalcCoverFee(state){
 
 function calculateTotal(state = cartState){
   var newtotal = state.Rsubtotal + state.Rshipping + state.Rtax - state.Rdiscount;
+  var isCashCheck = $('input[name="payment_method"]:checked').val() === 'cash_check';
 
-  if($('#cover_fee_checkbox').is(':checked')){
+  if(!isCashCheck && $('#cover_fee_checkbox').is(':checked')){
     state.Rcover_fee = parseFloat($('#cover_fee').val()) || 0;
     $('.cover_fee_amount').text(amount_format(state.Rcover_fee));
     newtotal = newtotal + state.Rcover_fee;
