@@ -1318,6 +1318,12 @@ class CheckoutController extends Controller
             $shipping_method_label = 'Free Shipping';
             $order_method = 'delivery';
         }
+        // ✅ Digital delivery
+        else if ($request->shipping_method === 'digital_delivery') {
+            $shipping_price = 0;
+            $shipping_method_label = 'Digital Delivery';
+            $order_method = 'digital';
+        }
         // ✅ Normal delivery shipping methods
         else {
             $order_method = 'delivery';
@@ -2430,6 +2436,12 @@ for ($i = 1; $i <= (int) $item->qty; $i++) {
             $shipping_price = 0;
             $shipping_method_label = 'Free Shipping';
             $order_method = 'delivery';
+        }
+        // ✅ Digital delivery
+        else if ($request->shipping_method === 'digital_delivery') {
+            $shipping_price = 0;
+            $shipping_method_label = 'Digital Delivery';
+            $order_method = 'digital';
         }
         // ✅ Normal delivery shipping methods
         else {
