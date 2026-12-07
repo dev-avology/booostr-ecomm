@@ -588,7 +588,7 @@ input[type="checkbox"]:checked {
                                                     </label>
                                                     <label class="checkbox-inline d-block mb-2" for="payment_method_cash_check">
                                                         <input type="radio" name="payment_method" id="payment_method_cash_check" class="payment_method_radio me-2" value="cash_check">
-                                                        <span>{{ __('Cash / Check / Offline Payment') }}</span>
+                                                        <span>{{ __('Cash / Check Payment') }}</span>
                                                     </label>
                                                 </div>
                                             </div>
@@ -1027,7 +1027,7 @@ input[type="checkbox"]:checked {
         @if ($source_code == 'off')
             <script type="text/javascript" src="{{ asset('theme/disable-source-code.js') }}"></script>
         @endif
-        <script type="text/javascript" src="{{ asset('checkout/js/new-checkout.js') }}?v=1.0.1"></script>
+        <script type="text/javascript" src="{{ asset('checkout/js/new-checkout.js') }}?v=1.0.2"></script>
     @endpush
     @push('js')
         <script src="https://js.stripe.com/v3/"></script>
