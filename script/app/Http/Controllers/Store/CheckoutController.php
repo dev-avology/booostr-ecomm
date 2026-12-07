@@ -1543,6 +1543,9 @@ class CheckoutController extends Controller
             $order->notify_driver = $notify_driver;
             $order->transaction_id = $isCashCheck ? null : $paymentIntent->id;
             $order->payment_status = $isCashCheck ? 4 : 0;
+            if ($isCashCheck) {
+                $order->risk_level = 'normal';
+            }
             $order->placed_at = tenant_now('Y-m-d H:i:s');
             $order->save();
             
