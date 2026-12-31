@@ -92,6 +92,43 @@
                         <span class="pl-3" style="font-size:12px;">(if category is a top level (parent) category - do not select anything)</span>
                      </div>
                      <div class="from-group row mb-2">
+                        <label for="category_type" class="col-lg-12">{{ __('Category Type :') }} </label>
+                        <div class="col-lg-12">
+                           <select name="category_type" id="category_type" class="form-control">
+                              <option value="STORE_SALES" selected>{{ __('Store Sales') }}</option>
+                              <option value="RENTAL">{{ __('Rental') }}</option>
+                           </select>
+                        </div>
+                     </div>
+                     <div id="rental_category_fields" style="display:none;">
+                        <div class="from-group row mb-2">
+                           <label for="target_school" class="col-lg-12">{{ __('Target School :') }} </label>
+                           <div class="col-lg-12">
+                              <input type="text" name="target_school" id="target_school" class="form-control" placeholder="Enter Target School / Campus">
+                           </div>
+                        </div>
+                        <div class="from-group row mb-2">
+                           <label for="term_start_date" class="col-lg-12">{{ __('Term Start Date :') }} </label>
+                           <div class="col-lg-12">
+                              <input type="date" name="term_start_date" id="term_start_date" class="form-control">
+                           </div>
+                        </div>
+                        <div class="from-group row mb-2">
+                           <label for="term_end_date" class="col-lg-12">{{ __('Term End Date :') }} </label>
+                           <div class="col-lg-12">
+                              <input type="date" name="term_end_date" id="term_end_date" class="form-control">
+                           </div>
+                        </div>
+                        <div class="from-group row mb-2">
+                           <label for="booostr_form_id" class="col-lg-12">{{ __('Rental Agreement Form :') }} </label>
+                           <div class="col-lg-12">
+                              <select name="booostr_form_id" id="booostr_form_id" class="form-control">
+                                 <option value="">{{ __('Standard Instrument Rental Agreement (Default)') }}</option>
+                              </select>
+                           </div>
+                        </div>
+                     </div>
+                     <div class="from-group row mb-2">
                         <label for="" class="col-lg-12">Show : </label>
                         <div class="col-lg-12">
                            @php $show_option = array('all'=>'All','ecommerse_only'=>'Ecommerce Only','pos_only'=>'POS Only'); @endphp
@@ -149,5 +186,15 @@
 <!-- Page Specific JS File -->
 <script src="{{ asset('admin/plugins/dropzone/components-multiple-upload.js') }}"></script>
 <script src="{{ asset('admin/js/media.js') }}"></script>
+<script>
+   (function () {
+      function toggleRentalFields() {
+         var isRental = $('#category_type').val() === 'RENTAL';
+         $('#rental_category_fields').toggle(isRental);
+      }
+      $(document).on('change', '#category_type', toggleRentalFields);
+      $(document).ready(toggleRentalFields);
+   })();
+</script>
 @endpush
 
