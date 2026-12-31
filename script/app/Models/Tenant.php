@@ -10,6 +10,24 @@ class Tenant extends BaseTenant implements TenantWithDatabase
 {
     use HasDatabase, HasDomains;
 
+    protected static function booted()
+    {
+        parent::booted();
+
+        static::creating(function (Tenant $tenant) {
+            if (empty($tenant->getInternal('db_name'))) {
+                $prefix = (string) config('tenancy.database.prefix', '');
+                $suffix = (string) config('tenancy.database.suffix', '');
+                $fullDbName = $prefix . $tenant->getTenantKey() . $suffix;
+
+                if (strlen($fullDbName) > 64) {
+                    $shortDbName = substr($fullDbName, 0, 55) . '_' . substr(md5((string) $tenant->getTenantKey()), 0, 8);
+                    $tenant->setInternal('db_name', $shortDbName);
+                }
+            }
+        });
+    }
+
     /**
      * The attributes that are mass assignable.
      *
